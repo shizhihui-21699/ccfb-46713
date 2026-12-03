@@ -1,0 +1,35 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Command-line interface:
+#   lunar-calendar 2033-12-22
+#   lunar-calendar 2033 12 22
+#   lunar-calendar --json 2033-12-22
+$LOAD_PATH.unshift File.expand_path('../lib', __dir__)
+require 'json'
+require 'lunar_calendar'
+
+def parse_args(argv)
+  json = argv.delete('--json')
+  date = argv.join('-').split(/[-\/]/).map(&:to_i)
+  raise ArgumentError, "usage: lunar-calendar [--json] YYYY-MM-DD" unless date.length == 3
+
+  [json, date]
+end
+
+begin
+  as_json, (year, month, day) = parse_args(ARGV)
+  result = LunarCalendar.lookup(year, month, day)
+  if as_json
+    puts JSON.pretty_generate(result)
+  else
+    puts "#{result[:gregorian]} 农历#{result[:lunar_month_name]}#{result[:lunar_day_name]}"
+    puts "  农历: #{result[:lunar_year]}年 #{result[:lunar_month]}月#{result[:leap_month] ? '(闰)' : ''} 第#{result[:lunar_day]}日"
+    puts "  干支: 年柱#{result[:year_ganzhi]}(#{result[:zodiac]}) 日柱#{result[:day_ganzhi]}"
+    puts "  节气: #{result[:solar_term] || '—'}"
+    puts "  节日: #{result[:festivals].any? ? result[:festivals].join('、') : '—'}"
+  end
+rescue LunarCalendar::Calendar::OutOfRangeError, ArgumentError => e
+  warn "lunar-calendar: #{e.message}"
+  exit 1
+end

@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+require 'rake/testtask'
+
+Rake::TestTask.new(:test) do |t|
+  t.libs << 'lib' << 'test'
+  t.test_files = FileList['test/*_test.rb']
+  t.verbose = true
+end
+
+# The full day-by-day HKO validation is a standalone script (not minitest) so
+# it can report aggregate counts directly.
+desc 'Validate all 73,049 days against the HKO authoritative table'
+task :validate_hko do
+  ruby 'test/validate_hko.rb'
+end
+
+task default: :test
